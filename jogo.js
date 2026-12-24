@@ -48,7 +48,8 @@ function ganhou(rodada, pessoa, codigo, numeros) {
 }
 const letra = n => "BINGO"[Math.floor((n - 1)/15)];
 // Letras escritas como se fala: "O" sozinho seria lido como artigo, com som de "u"
-const falar = n => ({ B: "bê", I: "i", N: "ene", G: "gê", O: "ó" })[letra(n)] + ", " + n;
+// "letra" vem antes para o começo do áudio não cortar as letras curtas, como o "i"
+const falar = n => "letra " + ({ B: "bê", I: "i", N: "ene", G: "gê", O: "ó" })[letra(n)] + ", " + n;
 function sortear(jaSairam) {
   const resta = [...Array(75)].map((_, i) => i + 1).filter(n => !jaSairam.includes(n));
   return resta[Math.floor(Math.random()*resta.length)];
