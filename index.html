@@ -81,7 +81,8 @@ main{max-width:460px;margin:auto;padding:12px}
 .lights::before{z-index:0}.lights::after{animation:glow 3.2s ease-in-out infinite alternate}
 @keyframes glow{from{opacity:1}to{opacity:.45}}
 #home{min-height:calc(100vh - 34px);display:flex;flex-direction:column}
-.trees{display:block;width:100%;height:120px;margin-top:auto}
+.trees{position:relative;flex:none;height:120px;margin-top:auto}
+.trees svg{position:absolute;bottom:0;display:block}.trees .l,.trees .r{width:150px;height:120px}.trees .l{left:0}.trees .r{right:0}.trees .snow{left:0;width:100%;height:40px}
 
 /* ganhadores */
 .rounds small{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -122,7 +123,11 @@ main{max-width:460px;margin:auto;padding:12px}
   <p>Toque no seu nome para sortear a sua cartela.</p>
   <div id="names"></div>
   <button id="openDraw">Abrir o sorteador</button>
-</main><svg class="trees" viewBox="0 0 460 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#1b5a42"><path d="M50 36l20 30h-6l12 25h-6l13 29H18l13-29h-6l12-25h-6z"/><path d="M118 62l15 21h-5l8 17h-5l9 20H95l9-20h-5l8-17h-5z"/><path d="M345 56l16 23h-5l9 19h-5l10 22H320l10-22h-5l9-19h-5z"/><path d="M410 24l23 35h-7l13 29h-7l14 33H374l14-33h-7l13-29h-7z"/></g><path d="M0 104Q115 84 230 102T460 98V120H0z" fill="#fbf6ec"/></svg></section>
+</main><div class="trees" aria-hidden="true">
+  <svg class="l" viewBox="0 0 150 120" fill="#1b5a42"><path d="M50 36l20 30h-6l12 25h-6l13 29H18l13-29h-6l12-25h-6z"/><path d="M118 62l15 21h-5l8 17h-5l9 20H95l9-20h-5l8-17h-5z"/></svg>
+  <svg class="r" viewBox="310 0 150 120" fill="#1b5a42"><path d="M345 56l16 23h-5l9 19h-5l10 22H320l10-22h-5l9-19h-5z"/><path d="M410 24l23 35h-7l13 29h-7l14 33H374l14-33h-7l13-29h-7z"/></svg>
+  <svg class="snow" viewBox="0 0 460 40" preserveAspectRatio="none" fill="#fbf6ec"><path d="M0 24Q115 4 230 22T460 18V40H0z"/></svg>
+</div></section>
 
 <section id="play" hidden><main>
   <div class="top"><div><h2 id="who"></h2><span id="code"></span></div><button id="leave">Trocar cartela</button></div>
