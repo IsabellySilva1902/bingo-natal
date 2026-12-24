@@ -15,8 +15,8 @@ const DUAS_DEITADAS = [5,6,7,8,9,15,16,17,18,19], DUAS_EM_PE = [1,6,11,16,21,3,8
 
 // descansa: true = quem já ganhou um brinde antes não joga esta rodada
 const RODADAS = [
-  { brinde: "Kit hidratante e sabonete Natura", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS },
-  { brinde: "Panetone Bauducco", regra: "duas linhas completas: deitadas, em pé ou uma de cada", desenhos: [DUAS_DEITADAS, DUAS_EM_PE, UMA_DE_CADA], vence: DUAS, descansa: true },
+  { brinde: "Panetone Bauducco", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS },
+  { brinde: "Kit hidratante e sabonete Natura", regra: "duas linhas completas: deitadas, em pé ou uma de cada", desenhos: [DUAS_DEITADAS, DUAS_EM_PE, UMA_DE_CADA], vence: DUAS, descansa: true },
   { brinde: "Vale Delícia da Videira", regra: "um X (as duas diagonais)", desenhos: [X], vence: [X], descansa: true },
   { brinde: "Cesta da Cacau Show", regra: "cartela cheia", desenhos: [CHEIA], vence: [CHEIA] }
 ];
