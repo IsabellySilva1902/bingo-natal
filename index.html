@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f3d2c">
-<title>Bingo de Natal</title>
+<title>Bingo da Família Silva</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23c8952c' d='M12 1l3 7.4 8 .6-6.100 5.200 1.900 7.800L12 17.800 5.200 22l1.900-7.800L1 9l8-.6z'/></svg>">
 <style>
 :root{--pine:#0f3d2c;--pine2:#1b5a42;--red:#a3202c;--paper:#fbf6ec;--line:#d9cdb5;--ink:#22201d;--soft:#6a6257;--gold:#d9a83f}
@@ -22,7 +22,7 @@ main{max-width:460px;margin:auto;padding:12px}
 #code{font-size:15px;color:var(--gold);font-weight:700}
 
 /* início */
-#home{padding-top:26px}
+#home main{width:100%;padding-top:18px}
 #home h1{font-size:44px;line-height:1.02;color:var(--gold)}
 #home p{margin:10px 0 18px}
 #names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -73,17 +73,34 @@ main{max-width:460px;margin:auto;padding:12px}
 #verdict{margin:10px 0;font-size:18px;font-weight:700}
 #verdict.ok{background:var(--gold);color:var(--ink);padding:12px;border-radius:10px}
 #checkCard{max-width:300px}#checkCard .cell{font-size:20px}
-@media(min-width:760px){.cols{grid-template-columns:minmax(260px,1fr) 1.7fr;align-items:start}.ball{width:min(30vw,270px)}#home{padding-top:60px}}
+@media(min-width:760px){.cols{grid-template-columns:minmax(260px,1fr) 1.7fr;align-items:start}.ball{width:min(30vw,270px)}#home main{padding-top:44px}}
+/* luzinhas e pinheiros */
+.lights{height:34px;position:relative;overflow:hidden}
+.lights::before,.lights::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='34'%3E%3Cpath d='M0 5Q40 23 80 5Q120 23 160 5' fill='none' stroke='%2308271c' stroke-width='2'/%3E%3Cellipse cx='20' cy='19' rx='4.500' ry='6.500' fill='%23d9a83f'/%3E%3Cellipse cx='100' cy='19' rx='4.500' ry='6.500' fill='%23c23a45'/%3E%3C/svg%3E") repeat-x center top}
+.lights::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='34'%3E%3Cellipse cx='60' cy='19' rx='4.500' ry='6.500' fill='%23fbf6ec'/%3E%3Cellipse cx='140' cy='19' rx='4.500' ry='6.500' fill='%23d9a83f'/%3E%3C/svg%3E")}
+.lights::before{z-index:0}.lights::after{animation:glow 3.2s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:1}to{opacity:.45}}
+#home{min-height:calc(100vh - 34px);display:flex;flex-direction:column}
+.trees{display:block;width:100%;height:120px;margin-top:auto}
+
+/* ganhadores */
+.rounds small{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pats{display:flex;gap:8px;flex:none}
+#award{margin:10px 0}#award:empty{display:none}
+#award p{margin:0 0 8px;font-size:17px}#award ol{margin:0 0 10px;padding-left:24px;font-size:18px}#award ol b{color:var(--gold)}
+#award .main{width:100%;background:var(--gold);border:0;color:var(--ink);font-weight:700;font-size:18px;min-height:54px}
+@media(prefers-reduced-motion:reduce){.lights::after{animation:none}}
 </style>
 </head>
 <body>
+<div class="lights" aria-hidden="true"></div>
 
 <section id="home"><main>
-  <h1>Bingo<br>de Natal</h1>
+  <h1>Bingo da<br>Família Silva</h1>
   <p>Toque no seu nome para sortear a sua cartela.</p>
   <div id="names"></div>
   <button id="openDraw">Abrir o sorteador</button>
-</main></section>
+</main><svg class="trees" viewBox="0 0 460 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#1b5a42"><path d="M50 36l20 30h-6l12 25h-6l13 29H18l13-29h-6l12-25h-6z"/><path d="M118 62l15 21h-5l8 17h-5l9 20H95l9-20h-5l8-17h-5z"/><path d="M345 56l16 23h-5l9 19h-5l10 22H320l10-22h-5l9-19h-5z"/><path d="M410 24l23 35h-7l13 29h-7l14 33H374l14-33h-7l13-29h-7z"/></g><path d="M0 104Q115 84 230 102T460 98V120H0z" fill="#fbf6ec"/></svg></section>
 
 <section id="play" hidden><main>
   <div class="top"><div><h2 id="who"></h2><span id="code"></span></div><button id="leave">Trocar cartela</button></div>
@@ -111,16 +128,17 @@ main{max-width:460px;margin:auto;padding:12px}
         <h2>Alguém gritou bingo?</h2>
         <div class="who"><select id="check" aria-label="Quem gritou bingo"></select><input id="ccode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código" aria-label="Código da cartela"></div>
         <div id="verdict" role="status"></div>
+        <div id="award"></div>
         <div class="sheet" id="checkCard" hidden><div class="grid"></div></div>
       </div>
     </div>
   </div>
 </main></section>
 
-<script src="jogo.js?v=2"></script>
+<script src="jogo.js?v=3"></script>
 <script>
 const $=id=>document.getElementById(id), KEY="bingoNatal2026v2";
-let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]]};
+let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]],cand:[[],[],[],[]],win:[null,null,null,null],tie:[null,null,null,null]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const STAR='<svg viewBox="0 0 24 24" role="img" aria-label="Livre"><path d="M12 1l3 7.4 8 .6-6.100 5.200 1.900 7.800L12 17.800 5.200 22l1.900-7.800L1 9l8-.6z"/></svg>';
@@ -130,8 +148,8 @@ const update=()=>{save();render()};
 function render(){
   ["home","play","draw"].forEach(v=>$(v).hidden=S.view!==v);
   const R=RODADAS[S.r];
-  document.querySelectorAll(".rounds").forEach(el=>[...el.children].forEach((b,i)=>{b.className=i===S.r?"on":"";b.setAttribute("aria-pressed",i===S.r)}));
-  document.querySelectorAll(".prize").forEach(el=>el.innerHTML='<div class="pat">'+[...Array(25)].map((_,i)=>'<i class="'+(R.desenho.includes(i)?"p":"")+'"></i>').join("")+'</div><div><b>'+R.brinde+'</b><span>Para ganhar: '+R.regra+'</span></div>');
+  document.querySelectorAll(".rounds").forEach(el=>[...el.children].forEach((b,i)=>{b.className=i===S.r?"on":"";b.innerHTML="Rodada "+(i+1)+(S.view==="draw"&&S.win[i]!==null?"<small>"+NOMES[S.win[i]]+"</small>":"");b.setAttribute("aria-pressed",i===S.r)}));
+  document.querySelectorAll(".prize").forEach(el=>el.innerHTML='<div class="pats">'+R.desenhos.map(p=>'<div class="pat">'+[...Array(25)].map((_,i)=>'<i class="'+(p.includes(i)?"p":"")+'"></i>').join("")+"</div>").join("")+'</div><div><b>'+R.brinde+'</b><span>Para ganhar: '+R.regra+(R.descansa?". Quem já ganhou descansa.":"")+'</span></div>');
   if(S.view==="play")renderCard();
   if(S.view==="draw")renderDraw();
 }
@@ -153,13 +171,36 @@ function renderDraw(){
   $("ball").innerHTML=n?"<small>"+letra(n)+"</small><strong>"+n+"</strong>":'<small>Rodada '+(S.r+1)+"</small>";
   $("last").textContent=d.length?d.length+(d.length===1?" sorteado":" sorteados")+(d.length>1?". Anteriores: "+d.slice(-5,-1).reverse().join(", "):""):"Nenhum número sorteado ainda";
   $("board").innerHTML=[0,1,2,3,4].map(l=>"<b>"+"BINGO"[l]+"</b>"+[...Array(15)].map((_,i)=>{const x=l*15+i+1;return'<span class="'+(d.includes(x)?"m":"")+'">'+x+"</span>"}).join("")).join("");
+  [...$("check").options].forEach(o=>{if(o.value==="")return;const f=descansa(+o.value);o.disabled=f;o.text=NOMES[o.value]+(f?" (já ganhou)":"")});
+  $("undo").disabled=S.win[S.r]!==null;
+  if(!esperando)$("go").disabled=S.win[S.r]!==null;
   const v=$("check").value, cod=+$("ccode").value, pronto=v!==""&&cod>=1000, out=$("verdict"), box=$("checkCard");
   out.className="";out.textContent="";box.hidden=!pronto;
-  if(!pronto){if(v!=="")out.textContent="Digite o código que aparece na cartela de "+NOMES[v]+".";return}
+  if(!pronto){renderAward();if(v!=="")out.textContent="Digite o código que aparece na cartela de "+NOMES[v]+".";return}
   const ok=ganhou(S.r,+v,cod,d);
+  if(ok&&S.win[S.r]===null&&!S.cand[S.r].includes(+v)){S.cand[S.r].push(+v);save()}
+  renderAward();
   out.className=ok?"ok":"";
   out.textContent=ok?"Bingo confirmado: "+NOMES[v]+" completou!":NOMES[v]+" ainda não completou.";
   box.firstElementChild.innerHTML=HEAD+cartela(S.r,+v,cod).map(x=>'<div class="cell'+(x?(d.includes(x)?" m":""):" free")+'">'+(x||STAR)+"</div>").join("");
+}
+const descansa=p=>!!RODADAS[S.r].descansa&&S.win.slice(0,S.r).includes(p);
+let esperando=false;
+// Um ganhador recebe o brinde; se mais de um completou, a maior bola desempata
+function renderAward(){
+  const a=$("award"),c=S.cand[S.r],w=S.win[S.r],t=S.tie[S.r],bt=(txt,cls,fn)=>{const b=document.createElement("button");b.textContent=txt;b.className=cls;b.onclick=fn;a.appendChild(b)};
+  a.innerHTML="";
+  if(w!==null){
+    a.innerHTML=(t?"<p>Desempate pela maior bola:</p><ol>"+t.map((x,i)=>"<li>"+(i?"":"<b>")+NOMES[x.p]+": "+x.n+(i?"":"</b>")+"</li>").join("")+"</ol>":"")+"<p><b>"+NOMES[w]+"</b> ficou com: "+RODADAS[S.r].brinde+".</p>";
+    bt("Corrigir ganhador","",e=>{if(e.target.dataset.ok){S.win[S.r]=null;S.tie[S.r]=null;S.cand[S.r]=[];$("check").value=$("ccode").value="";update()}else{e.target.dataset.ok=1;e.target.textContent="Toque de novo para corrigir"}});
+  }else if(c.length===1){
+    a.innerHTML="<p>Se mais alguém gritou, confira essa pessoa também antes de entregar.</p>";
+    bt("Entregar o brinde a "+NOMES[c[0]],"main",()=>{S.win[S.r]=c[0];update()});
+  }else if(c.length>1){
+    a.innerHTML="<p>Empate entre "+c.map(p=>NOMES[p]).join(", ")+".</p>";
+    bt("Fazer o desempate","main",()=>{const n=[];c.forEach(()=>n.push(sortear(n)));
+      S.tie[S.r]=c.map((p,i)=>({p,n:n[i]})).sort((x,y)=>y.n-x.n);S.win[S.r]=S.tie[S.r][0].p;update()});
+  }
 }
 function speak(){
   const n=S.drawn[S.r].at(-1); if(!n||!window.speechSynthesis)return;
@@ -181,14 +222,15 @@ $("ccode").oninput=()=>{const v=$("check").value,c=$("ccode").value.replace(/\D/
 document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>{S.view="home";update()});
 $("openDraw").onclick=()=>{S.view="draw";update();scrollTo(0,0)};
 $("go").onclick=()=>{
+  if(S.win[S.r]!==null)return;
   const n=sortear(S.drawn[S.r]); if(!n)return;
   S.drawn[S.r].push(n);$("check").value=$("ccode").value="";update();speak();
   const b=$("ball");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
-  $("go").disabled=true;setTimeout(()=>$("go").disabled=false,1200);
+  esperando=true;$("go").disabled=true;setTimeout(()=>{esperando=false;$("go").disabled=S.win[S.r]!==null},1200);
 };
 $("repeat").onclick=speak;
-twice("undo",()=>S.drawn[S.r].pop());
-twice("reset",()=>{S.drawn[S.r]=[];$("check").value=$("ccode").value=""});
+twice("undo",()=>{S.drawn[S.r].pop();S.cand[S.r]=[]});
+twice("reset",()=>{S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=null;$("check").value=$("ccode").value=""});
 twice("clear",()=>delete S.marks[S.r]);
 twice("leave",()=>{S.view="home"});
 

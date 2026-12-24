@@ -7,14 +7,15 @@ for (let i = 0; i < 5; i++) {
   LINHAS.push([0,1,2,3,4].map(j => i*5 + j));
   LINHAS.push([0,1,2,3,4].map(j => j*5 + i));
 }
-LINHAS.push([0,6,12,18,24], [4,8,12,16,20]);
-const X = [0,4,6,8,12,16,18,20,24], CANTOS = [0,4,12,20,24], CHEIA = [...Array(25).keys()];
+const X = [0,4,6,8,12,16,18,20,24], CHEIA = [...Array(25).keys()];
+const DEITADA = [10,11,12,13,14], EM_PE = [2,7,12,17,22];
 
+// descansa: true = quem já ganhou um brinde antes não joga esta rodada
 const RODADAS = [
-  { brinde: "Kit hidratante e sabonete Natura", regra: "uma linha completa (horizontal, vertical ou diagonal)", desenho: [10,11,12,13,14], vence: LINHAS },
-  { brinde: "Cesta Cacau Show", regra: "os 4 cantos e o centro", desenho: CANTOS, vence: [CANTOS] },
-  { brinde: "Vale 1 Delícia da Videira", regra: "um X (as duas diagonais)", desenho: X, vence: [X] },
-  { brinde: "Cesta Cacau Show", regra: "cartela cheia", desenho: CHEIA, vence: [CHEIA] }
+  { brinde: "Kit hidratante e sabonete Natura", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS },
+  { brinde: "Cesta Cacau Show", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS, descansa: true },
+  { brinde: "Vale 1 Delícia da Videira", regra: "um X (as duas diagonais)", desenhos: [X], vence: [X], descansa: true },
+  { brinde: "Cesta Cacau Show", regra: "cartela cheia", desenhos: [CHEIA], vence: [CHEIA] }
 ];
 
 // Cada toque no nome sorteia um código de 4 números. Nome + código + rodada formam a cartela,
