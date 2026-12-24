@@ -15,7 +15,7 @@ const RODADAS = [
   { brinde: "Kit hidratante e sabonete Natura", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS },
   { brinde: "Cesta Cacau Show", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS, descansa: true },
   { brinde: "Vale 1 Delícia da Videira", regra: "um X (as duas diagonais)", desenhos: [X], vence: [X], descansa: true },
-  { brinde: "Cesta Cacau Show", regra: "cartela cheia", desenhos: [CHEIA], vence: [CHEIA] }
+  { brinde: "Cesta grande da Cacau Show", regra: "cartela cheia", desenhos: [CHEIA], vence: [CHEIA] }
 ];
 
 // Cada toque no nome sorteia um código de 4 números. Nome + código + rodada formam a cartela,
