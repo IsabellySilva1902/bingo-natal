@@ -87,7 +87,8 @@ main{max-width:460px;margin:auto;padding:12px}
 /* ganhadores */
 .rounds small{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pats{display:flex;gap:8px;flex:none}
-#award{margin:10px 0}#award:empty{display:none}
+#award{margin:10px 0}#award .wide{width:100%;margin-top:8px}#award button:disabled{opacity:.45}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px;margin-bottom:10px}.chips button{padding:8px 4px}.chips .on{background:var(--paper);color:var(--red);border-color:var(--paper);font-weight:700}
 #award p{margin:0 0 8px;font-size:17px}#award ol{margin:0 0 10px;padding-left:24px;font-size:18px}#award ol b{color:var(--gold)}
 #award .main{width:100%;background:var(--gold);border:0;color:var(--ink);font-weight:700;font-size:18px;min-height:54px}
 @media(prefers-reduced-motion:reduce){.lights::after{animation:none}}
@@ -220,6 +221,11 @@ function renderDraw(){
 }
 const descansa=p=>!!RODADAS[S.r].descansa&&S.win.slice(0,S.r).includes(p);
 let esperando=false;
+let empate=null; // {r: rodada, quem: [pessoas marcadas]} enquanto a escolha do empate está aberta
+function desempatar(quem){
+  const n=[];quem.forEach(()=>n.push(sortear(n)));
+  S.tie[S.r]=quem.map((p,i)=>({p,n:n[i]})).sort((x,y)=>y.n-x.n);S.win[S.r]=S.tie[S.r][0].p;empate=null;update();
+}
 // Um ganhador recebe o brinde; se mais de um completou, a maior bola desempata
 function renderAward(){
   const a=$("award"),c=S.cand[S.r],w=S.win[S.r],t=S.tie[S.r],bt=(txt,cls,fn)=>{const b=document.createElement("button");b.textContent=txt;b.className=cls;b.onclick=fn;a.appendChild(b)};
@@ -227,14 +233,23 @@ function renderAward(){
   if(w!==null){
     a.innerHTML=(t?"<p>Desempate pela maior bola:</p><ol>"+t.map((x,i)=>"<li>"+(i?"":"<b>")+NOMES[x.p]+": "+x.n+(i?"":"</b>")+"</li>").join("")+"</ol>":"")+"<p><b>"+NOMES[w]+"</b> ficou com: "+RODADAS[S.r].brinde+".</p>";
     bt("Corrigir ganhador","",e=>{if(e.target.dataset.ok){S.win[S.r]=null;S.tie[S.r]=null;S.cand[S.r]=[];$("check").value=$("ccode").value="";update()}else{e.target.dataset.ok=1;e.target.textContent="Toque de novo para corrigir"}});
+  }else if(empate&&empate.r===S.r){
+    a.innerHTML="<p><b>Quem empatou?</b> Toque nos nomes.</p>";
+    const g=document.createElement("div");g.className="chips";a.appendChild(g);
+    NOMES.forEach((nome,p)=>{const b=document.createElement("button"),on=empate.quem.includes(p);b.textContent=nome;b.className=on?"on":"";b.setAttribute("aria-pressed",on);b.disabled=descansa(p);
+      b.onclick=()=>{empate.quem=on?empate.quem.filter(x=>x!==p):[...empate.quem,p];renderAward()};g.appendChild(b)});
+    bt(empate.quem.length<2?"Marque pelo menos 2 nomes":"Sortear o desempate","main",()=>desempatar(empate.quem));
+    a.lastChild.disabled=empate.quem.length<2;
+    bt("Cancelar","wide",()=>{empate=null;renderAward()});
+    return;
   }else if(c.length===1){
     a.innerHTML="<p>Se mais alguém gritou, confira essa pessoa também antes de entregar.</p>";
     bt("Entregar o brinde a "+NOMES[c[0]],"main",()=>{S.win[S.r]=c[0];update()});
   }else if(c.length>1){
     a.innerHTML="<p>Empate entre "+c.map(p=>NOMES[p]).join(", ")+".</p>";
-    bt("Fazer o desempate","main",()=>{const n=[];c.forEach(()=>n.push(sortear(n)));
-      S.tie[S.r]=c.map((p,i)=>({p,n:n[i]})).sort((x,y)=>y.n-x.n);S.win[S.r]=S.tie[S.r][0].p;update()});
+    bt("Sortear o desempate","main",()=>desempatar(c));
   }
+  if(w===null)bt("Deu empate?","wide",()=>{empate={r:S.r,quem:[...c]};renderAward()});
 }
 let falas=[];
 function speak(){
@@ -285,13 +300,13 @@ $("openDraw").onclick=()=>{S.view="draw";update();scrollTo(0,0)};
 $("go").onclick=()=>{
   if(S.win[S.r]!==null)return;
   const n=sortear(S.drawn[S.r]); if(!n)return;
-  S.drawn[S.r].push(n);$("check").value=$("ccode").value="";update();speak();
+  empate=null;S.drawn[S.r].push(n);$("check").value=$("ccode").value="";update();speak();
   const b=$("ball");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
   esperando=true;$("go").disabled=true;setTimeout(()=>{esperando=false;$("go").disabled=S.win[S.r]!==null},1200);
 };
 $("repeat").onclick=speak;
 twice("undo",()=>{S.drawn[S.r].pop();S.cand[S.r]=[]});
-twice("reset",()=>{S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=null;$("check").value=$("ccode").value=""});
+twice("reset",()=>{empate=null;S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=null;$("check").value=$("ccode").value=""});
 twice("clear",()=>delete S.marks[S.r]);
 twice("leave",()=>{S.view="home"});
 
