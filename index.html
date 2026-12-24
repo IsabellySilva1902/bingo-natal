@@ -105,9 +105,23 @@ main{max-width:460px;margin:auto;padding:12px}
 #award p{margin:0 0 8px;font-size:17px}#award ol{margin:0 0 10px;padding-left:24px;font-size:18px}#award ol b{color:var(--gold)}
 #award .main{width:100%;background:var(--gold);border:0;color:var(--ink);font-weight:700;font-size:18px;min-height:54px}
 @media(prefers-reduced-motion:reduce){.lights::after{animation:none}}
+/* códigos anotados */
+#openReg{width:100%;margin-top:6px;font-size:15px}
+#regBody{flex:1;min-height:0;overflow:auto}
+#reg h2{font-size:30px;line-height:1.1;color:var(--gold)}#reg p{margin:8px 0 14px;font-size:17px}
+#regList{display:grid;gap:8px 28px}
+#regList label{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:center;font-size:19px}
+#regList small{display:block;font-size:14px;color:#e4dcc9}
+#regList input{font:inherit;min-width:0;width:100%;border:0;border-radius:10px;padding:8px;min-height:48px;text-align:center;background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
+#regList input:disabled{background:var(--pine2);color:var(--paper);opacity:1;-webkit-text-fill-color:var(--paper)}
+#regList input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#regMsg{min-height:24px;margin:12px 0 8px;font-weight:700}#regMsg.nao{color:#f2b3b0}
+#regExtra{font-size:14px;margin-bottom:14px}#regExtra button{font-size:14px}
+#regNext{background:var(--gold);border:0;color:var(--ink);font-weight:700;font-size:18px;min-height:56px}#regNext:disabled{opacity:.45}
+@media(min-width:620px){#regList{grid-template-columns:1fr 1fr}dialog#reg .in{max-width:760px}}
 /* guia */
-#guide,#tie{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--pine);color:var(--paper)}
-#guide .in,#tie .in{max-width:460px;height:100%;margin:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#guide,#tie,#reg{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--pine);color:var(--paper)}
+#guide .in,#tie .in,#reg .in{max-width:460px;height:100%;margin:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 #skip{align-self:flex-end;font-size:14px}
 #slide{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:22px}
 #slide h2{font-size:31px;line-height:1.1;color:var(--gold)}
@@ -162,6 +176,7 @@ main{max-width:460px;margin:auto;padding:12px}
       <button id="go">Sortear número</button>
       <div class="last" id="last"></div>
       <div class="tools"><button id="repeat">Repetir voz</button><button id="undo">Desfazer</button><button id="reset">Zerar rodada</button></div>
+      <button id="openReg"></button>
     </div>
     <div>
       <div class="board" id="board"></div>
@@ -181,6 +196,16 @@ main{max-width:460px;margin:auto;padding:12px}
   <div class="nav"><button id="tieBack"></button><button id="tieNext"></button></div>
 </div></dialog>
 
+<dialog id="reg" aria-labelledby="regTitle"><div class="in">
+  <div id="regBody">
+    <h2 id="regTitle"></h2><p id="regInfo"></p>
+    <div id="regList"></div>
+    <div id="regMsg" role="status"></div>
+    <div id="regExtra"><button id="regUnlock">Corrigir códigos</button><button id="regClear">Apagar todos</button></div>
+  </div>
+  <div class="nav"><button id="regBack">Voltar</button><button id="regNext"></button></div>
+</div></dialog>
+
 <dialog id="guide" aria-label="Como jogar"><div class="in">
   <button id="skip">Pular</button>
   <div id="slide" aria-live="polite"></div>
@@ -191,7 +216,7 @@ main{max-width:460px;margin:auto;padding:12px}
 <script src="jogo.js?v=11"></script>
 <script>
 const $=id=>document.getElementById(id), KEY="bingoNatal2026v3";
-let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]],cand:[[],[],[],[]],win:[null,null,null,null],tie:[null,null,null,null]};
+let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]],cand:[[],[],[],[]],win:[null,null,null,null],tie:[null,null,null,null],reg:{},regOk:[]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const STAR='<svg viewBox="0 0 24 24" role="img" aria-label="Livre"><path d="M12 1l3 7.4 8 .6-6.100 5.200 1.900 7.800L12 17.800 5.200 22l1.900-7.800L1 9l8-.6z"/></svg>';
@@ -227,20 +252,25 @@ function renderDraw(){
   [...$("check").options].forEach(o=>{if(o.value==="")return;const f=descansa(+o.value);o.disabled=f;o.text=NOMES[o.value]+(f?" (já ganhou)":"")});
   $("undo").disabled=S.win[S.r]!==null;
   if(!esperando)$("go").disabled=S.win[S.r]!==null;
+  const jogam=NOMES.map((_,p)=>p).filter(p=>!descansa(p));
+  $("openReg").textContent="Códigos anotados: "+jogam.filter(p=>S.reg[p]).length+" de "+jogam.length;
   const v=$("check").value, cod=+$("ccode").value, pronto=v!==""&&cod>=1000, out=$("verdict"), box=$("checkCard");
   out.className="";out.textContent="";box.hidden=!pronto;
   // Quem está sendo conferido só continua confirmado se o código digitado agora completa
-  if(v!==""&&S.win[S.r]===null&&!(pronto&&ganhou(S.r,+v,cod,d))&&S.cand[S.r].includes(+v)){S.cand[S.r]=S.cand[S.r].filter(p=>p!==+v);save()}
+  if(v!==""&&S.win[S.r]===null&&!(pronto&&vale(+v,cod))&&S.cand[S.r].includes(+v)){S.cand[S.r]=S.cand[S.r].filter(p=>p!==+v);save()}
   if(!pronto){renderAward();if(v!=="")out.textContent="Digite o código que aparece na cartela de "+NOMES[v]+".";return}
-  const ok=ganhou(S.r,+v,cod,d);
-  if(ok&&S.win[S.r]===null&&!S.cand[S.r].includes(+v)){S.cand[S.r].push(+v);save()}
+  const ok=vale(+v,cod);
+  if(ok&&S.win[S.r]===null&&!S.cand[S.r].includes(+v)){S.cand[S.r].push(+v);S.codes[v]=String(cod);save()}
   renderAward();
   out.className=ok?"ok":"";
-  out.textContent=ok?"Bingo confirmado: "+NOMES[v]+" completou!":NOMES[v]+" ainda não completou.";
+  out.textContent=outroCodigo(+v,cod)?"Código diferente do anotado ("+S.reg[v]+"). Essa cartela não vale.":ok?"Bingo confirmado: "+NOMES[v]+" completou!":NOMES[v]+" ainda não completou.";
   box.firstElementChild.innerHTML=HEAD+cartela(S.r,+v,cod).map(x=>'<div class="cell'+(x?(d.includes(x)?" m":""):" free")+'">'+(x||STAR)+"</div>").join("");
 }
 const descansa=p=>!!RODADAS[S.r].descansa&&S.win.slice(0,S.r).includes(p);
-const comCodigo=p=>"<b>"+NOMES[p]+", código "+S.codes[p]+"</b>";
+const comCodigo=p=>"<b>"+NOMES[p]+", código "+S.codes[p]+"</b>"+(Object.keys(S.reg).length&&!S.reg[p]?" (não anotado)":"");
+// Com o código anotado antes da rodada, só vale a cartela anotada
+const outroCodigo=(p,cod)=>!!S.reg[p]&&+S.reg[p]!==+cod;
+const vale=(p,cod)=>!outroCodigo(p,cod)&&ganhou(S.r,p,+cod,S.drawn[S.r]);
 let esperando=false;
 // Um ganhador recebe o brinde; se mais de um completou, a maior bola desempata
 function renderAward(){
@@ -261,10 +291,10 @@ function renderAward(){
 }
 // Tela de empate: 1) nomes, 2) códigos, 3) uma bola para cada um
 let E={passo:1,quem:[],cod:{},bolas:[]};
-const confirmados=()=>E.quem.filter(p=>+E.cod[p]>=1000&&ganhou(S.r,p,+E.cod[p],S.drawn[S.r]));
+const confirmados=()=>E.quem.filter(p=>+E.cod[p]>=1000&&vale(p,E.cod[p]));
 function abrirEmpate(direto){
   const c=S.cand[S.r];
-  E={passo:direto?3:1,quem:[...c],cod:Object.fromEntries(c.map(p=>[p,S.codes[p]||""])),bolas:[]};
+  E={passo:direto?3:1,quem:[...c],cod:{...S.reg,...Object.fromEntries(c.map(p=>[p,S.codes[p]||""]))},bolas:[]};
   telaEmpate();const d=$("tie");if(d.showModal)d.showModal();else d.setAttribute("open","");
 }
 function fecharEmpate(){const d=$("tie");if(d.close)d.close();else d.removeAttribute("open");$("check").value=$("ccode").value="";update()}
@@ -284,7 +314,7 @@ function telaEmpate(){
     back.textContent="Voltar";back.onclick=()=>{E.passo=1;telaEmpate()};
     const situacao=()=>{
       const ok=confirmados(),falta=E.quem.some(p=>!(+E.cod[p]>=1000));
-      E.quem.forEach((p,k)=>{const e=t.lastChild.children[k].lastChild,cheio=+E.cod[p]>=1000;e.textContent=!cheio?"":ok.includes(p)?"Completou!":"Não completou";e.className=ok.includes(p)?"sim":"nao"});
+      E.quem.forEach((p,k)=>{const e=t.lastChild.children[k].lastChild,cheio=+E.cod[p]>=1000;e.textContent=!cheio?"":ok.includes(p)?"Completou!":outroCodigo(p,E.cod[p])?"Diferente do anotado":"Não completou";e.className=ok.includes(p)?"sim":"nao"});
       main.disabled=falta||!ok.length;
       main.textContent=falta?"Digite todos os códigos":!ok.length?"Ninguém completou":ok.length===1?"Só "+NOMES[ok[0]]+" completou: entregar o brinde":"Ir para o sorteio";
       main.onclick=()=>{ok.forEach(p=>S.codes[p]=E.cod[p]);if(ok.length===1){S.cand[S.r]=ok;S.win[S.r]=ok[0];S.tie[S.r]=null;fecharEmpate()}else{E.quem=ok;E.passo=3;telaEmpate()}};
@@ -303,6 +333,46 @@ function telaEmpate(){
     };
   }
 }
+// Tela dos códigos: anotados antes da primeira bola, travados depois dela
+let regInicio=false,regLivre=false;
+function abrirReg(inicio){regInicio=inicio;regLivre=false;telaReg();const d=$("reg");if(d.showModal)d.showModal();else d.setAttribute("open","");$("regBody").scrollTop=0}
+function fecharReg(){
+  const d=$("reg");if(d.close)d.close();else d.removeAttribute("open");
+  if(S.win[S.r]===null)S.cand[S.r]=S.cand[S.r].filter(p=>vale(p,S.codes[p]));
+  $("check").value=$("ccode").value="";update();
+}
+function telaReg(){
+  const travado=S.drawn[S.r].length>0&&!regLivre,l=$("regList");
+  $("regTitle").textContent="Códigos da rodada "+(S.r+1);
+  $("regInfo").textContent=travado?"A rodada já começou. Só valem estas cartelas.":"Digite o código que aparece no telefone de cada pessoa.";
+  $("regUnlock").hidden=!travado;$("regClear").hidden=travado;l.innerHTML="";
+  NOMES.forEach((nome,p)=>{
+    const e=document.createElement("label"),f=descansa(p);
+    e.innerHTML="<span>"+nome+(f?"<small>Já ganhou, descansa</small>":"")+'</span><input inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código">';
+    const i=e.lastChild;i.value=S.reg[p]||"";i.disabled=travado||f;
+    i.oninput=()=>{
+      i.value=i.value.replace(/\D/g,"");
+      if(+i.value>=1000)S.reg[p]=i.value;else delete S.reg[p];
+      save();situacaoReg();
+      if(+i.value>=1000){const v=[...l.querySelectorAll("input:not(:disabled)")],prox=v[v.indexOf(i)+1];if(prox&&!prox.value)prox.focus();else if(!prox)i.blur()}
+    };l.appendChild(e)});
+  situacaoReg();
+}
+function situacaoReg(){
+  const inputs=[...$("regList").querySelectorAll("input")],jogam=NOMES.map((_,p)=>p).filter(p=>!descansa(p));
+  const erro=jogam.filter(p=>inputs[p].value&&!S.reg[p]),falta=jogam.filter(p=>!S.reg[p]),m=$("regMsg"),n=$("regNext");
+  m.className=erro.length?"nao":"";
+  m.textContent=erro.length?"Código incompleto: "+erro.map(p=>NOMES[p]).join(", "):falta.length?"Faltam "+falta.length+" de "+jogam.length:"Todos os códigos anotados";
+  n.disabled=erro.length>0;
+  n.textContent=!regInicio?"Pronto":falta.length?"Sortear sem todos os códigos":"Sortear o primeiro número";
+}
+$("openReg").onclick=()=>abrirReg(false);$("regBack").onclick=fecharReg;
+$("reg").addEventListener("cancel",e=>{e.preventDefault();fecharReg()});
+$("regNext").onclick=()=>{
+  const completo=NOMES.every((_,p)=>descansa(p)||S.reg[p]),comecar=regInicio;
+  if(comecar||completo)S.regOk[S.r]=true;
+  fecharReg();if(comecar)$("go").click();
+};
 let falas=[];
 function dizer(partes){
   if(!window.speechSynthesis)return;
@@ -347,12 +417,13 @@ $("check").add(new Option("Escolha quem gritou",""));
 NOMES.forEach((n,i)=>{
   const b=document.createElement("button");b.textContent=n;b.onclick=()=>{S.pl=i;S.code=novoCodigo();S.marks={};S.view="play";update();scrollTo(0,0);if(!S.seen)openGuide()};$("names").appendChild(b);
   $("check").add(new Option(n,i))});
-$("check").onchange=()=>{const v=$("check").value;$("ccode").value=v!==""&&S.cand[S.r].includes(+v)?S.codes[v]:"";renderDraw()};
+$("check").onchange=()=>{const v=$("check").value;$("ccode").value=v===""?"":S.cand[S.r].includes(+v)?S.codes[v]:S.reg[v]||"";renderDraw()};
 $("ccode").oninput=()=>{const v=$("check").value,c=$("ccode").value.replace(/\D/g,"");$("ccode").value=c;if(v!==""&&c.length===4){S.codes[v]=c;save()}renderDraw()};
 document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>{S.view="home";update()});
 $("openDraw").onclick=()=>{S.view="draw";update();scrollTo(0,0)};
 $("go").onclick=()=>{
   if(S.win[S.r]!==null)return;
+  if(!S.drawn[S.r].length&&!S.regOk[S.r]){abrirReg(true);return}
   const n=sortear(S.drawn[S.r]); if(!n)return;
   S.drawn[S.r].push(n);S.cand[S.r]=[];$("check").value=$("ccode").value="";update();speak();
   const b=$("ball");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
@@ -360,7 +431,9 @@ $("go").onclick=()=>{
 };
 $("repeat").onclick=speak;
 twice("undo",()=>{S.drawn[S.r].pop();S.cand[S.r]=[]});
-twice("reset",()=>{S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=null;$("check").value=$("ccode").value=""});
+twice("reset",()=>{S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=null;S.regOk[S.r]=false;$("check").value=$("ccode").value=""});
+twice("regUnlock",()=>{regLivre=true;telaReg()});
+twice("regClear",()=>{S.reg={};telaReg()});
 twice("clear",()=>delete S.marks[S.r]);
 twice("leave",()=>{S.view="home"});
 
