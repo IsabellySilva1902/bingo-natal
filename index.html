@@ -188,9 +188,9 @@ main{max-width:460px;margin:auto;padding:12px}
   <div class="nav"><button id="prev">Voltar</button><button id="next"></button></div>
 </div></dialog>
 
-<script src="jogo.js?v=10"></script>
+<script src="jogo.js?v=11"></script>
 <script>
-const $=id=>document.getElementById(id), KEY="bingoNatal2026v2";
+const $=id=>document.getElementById(id), KEY="bingoNatal2026v3";
 let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]],cand:[[],[],[],[]],win:[null,null,null,null],tie:[null,null,null,null]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -229,6 +229,8 @@ function renderDraw(){
   if(!esperando)$("go").disabled=S.win[S.r]!==null;
   const v=$("check").value, cod=+$("ccode").value, pronto=v!==""&&cod>=1000, out=$("verdict"), box=$("checkCard");
   out.className="";out.textContent="";box.hidden=!pronto;
+  // Quem está sendo conferido só continua confirmado se o código digitado agora completa
+  if(v!==""&&S.win[S.r]===null&&!(pronto&&ganhou(S.r,+v,cod,d))&&S.cand[S.r].includes(+v)){S.cand[S.r]=S.cand[S.r].filter(p=>p!==+v);save()}
   if(!pronto){renderAward();if(v!=="")out.textContent="Digite o código que aparece na cartela de "+NOMES[v]+".";return}
   const ok=ganhou(S.r,+v,cod,d);
   if(ok&&S.win[S.r]===null&&!S.cand[S.r].includes(+v)){S.cand[S.r].push(+v);save()}
@@ -238,6 +240,7 @@ function renderDraw(){
   box.firstElementChild.innerHTML=HEAD+cartela(S.r,+v,cod).map(x=>'<div class="cell'+(x?(d.includes(x)?" m":""):" free")+'">'+(x||STAR)+"</div>").join("");
 }
 const descansa=p=>!!RODADAS[S.r].descansa&&S.win.slice(0,S.r).includes(p);
+const comCodigo=p=>"<b>"+NOMES[p]+", código "+S.codes[p]+"</b>";
 let esperando=false;
 // Um ganhador recebe o brinde; se mais de um completou, a maior bola desempata
 function renderAward(){
@@ -247,12 +250,13 @@ function renderAward(){
     a.innerHTML=(t?"<p>Desempate pela maior bola:</p><ol>"+t.map((x,i)=>"<li>"+(i?"":"<b>")+NOMES[x.p]+": "+x.n+(i?"":"</b>")+"</li>").join("")+"</ol>":"")+"<p><b>"+NOMES[w]+"</b> ficou com: "+RODADAS[S.r].brinde+".</p>";
     bt("Corrigir ganhador","",e=>{if(e.target.dataset.ok){S.win[S.r]=null;S.tie[S.r]=null;S.cand[S.r]=[];$("check").value=$("ccode").value="";update()}else{e.target.dataset.ok=1;e.target.textContent="Toque de novo para corrigir"}});
   }else if(c.length===1){
-    a.innerHTML="<p>Se mais alguém gritou, confira essa pessoa também antes de entregar.</p>";
+    a.innerHTML="<p>Olhe no telefone: "+comCodigo(c[0])+". Se mais alguém gritou, confira essa pessoa também antes de entregar.</p>";
     bt("Entregar o brinde a "+NOMES[c[0]],"main",()=>{S.win[S.r]=c[0];update()});
   }else if(c.length>1){
-    a.innerHTML="<p>Empate entre "+c.map(p=>NOMES[p]).join(", ")+".</p>";
+    a.innerHTML="<p>Empate. Olhe nos telefones: "+c.map(comCodigo).join(", ")+".</p>";
     bt("Ir para o desempate","main",()=>abrirEmpate(true));
   }
+  if(w===null)c.forEach(p=>bt("Tirar "+NOMES[p]+" da conferência","wide",()=>{S.cand[S.r]=c.filter(x=>x!==p);if($("check").value===String(p))$("check").value=$("ccode").value="";update()}));
   if(w===null)bt("Deu empate?","wide",()=>abrirEmpate(false));
 }
 // Tela de empate: 1) nomes, 2) códigos, 3) uma bola para cada um
@@ -343,14 +347,14 @@ $("check").add(new Option("Escolha quem gritou",""));
 NOMES.forEach((n,i)=>{
   const b=document.createElement("button");b.textContent=n;b.onclick=()=>{S.pl=i;S.code=novoCodigo();S.marks={};S.view="play";update();scrollTo(0,0);if(!S.seen)openGuide()};$("names").appendChild(b);
   $("check").add(new Option(n,i))});
-$("check").onchange=()=>{$("ccode").value=S.codes[$("check").value]||"";renderDraw()};
+$("check").onchange=()=>{const v=$("check").value;$("ccode").value=v!==""&&S.cand[S.r].includes(+v)?S.codes[v]:"";renderDraw()};
 $("ccode").oninput=()=>{const v=$("check").value,c=$("ccode").value.replace(/\D/g,"");$("ccode").value=c;if(v!==""&&c.length===4){S.codes[v]=c;save()}renderDraw()};
 document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>{S.view="home";update()});
 $("openDraw").onclick=()=>{S.view="draw";update();scrollTo(0,0)};
 $("go").onclick=()=>{
   if(S.win[S.r]!==null)return;
   const n=sortear(S.drawn[S.r]); if(!n)return;
-  S.drawn[S.r].push(n);$("check").value=$("ccode").value="";update();speak();
+  S.drawn[S.r].push(n);S.cand[S.r]=[];$("check").value=$("ccode").value="";update();speak();
   const b=$("ball");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
   esperando=true;$("go").disabled=true;setTimeout(()=>{esperando=false;$("go").disabled=S.win[S.r]!==null},1200);
 };

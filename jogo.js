@@ -35,9 +35,9 @@ function aleatorio(a) {
 function cartela(rodada, pessoa, codigo) {
   const f = aleatorio(codigo*1000 + rodada*100 + pessoa + 1), c = [];
   for (let col = 0; col < 5; col++) {
-    const urna = [...Array(15)].map((_, i) => col*15 + i + 1), n = [];
-    while (n.length < 5) n.push(urna.splice(Math.floor(f()*urna.length), 1)[0]);
-    n.sort((a, b) => a - b).forEach((v, linha) => c[linha*5 + col] = v);
+    const urna = [...Array(15)].map((_, i) => col*15 + i + 1);
+    // Sem ordenar: em ordem crescente, o centro livre tiraria sempre o número do meio e o X teria mais empates
+    for (let linha = 0; linha < 5; linha++) c[linha*5 + col] = urna.splice(Math.floor(f()*urna.length), 1)[0];
   }
   c[12] = 0; // centro livre
   return c;
