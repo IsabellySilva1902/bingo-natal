@@ -1,5 +1,5 @@
 // Para mudar nomes, brindes ou regras, edite só este arquivo.
-// A cartela depende da posição do nome na lista: não mude a ordem durante o jogo.
+// Não mude a ordem dos nomes durante o jogo: a conferência depende dela.
 const NOMES = ["Ivanilda","Claudio","Isabelly","Manu","Elysson","Matheus","Eduardo","Emanoel","Iza","Alaiza","Alan Victor","Heloiza"];
 
 const LINHAS = [];
@@ -17,7 +17,9 @@ const RODADAS = [
   { brinde: "Cesta Cacau Show", regra: "cartela cheia", desenho: CHEIA, vence: [CHEIA] }
 ];
 
-// Gera sempre a mesma cartela para a mesma pessoa e rodada, em qualquer aparelho
+// Cada toque no nome sorteia um código de 4 números. Nome + código + rodada formam a cartela,
+// e é assim que o sorteador consegue conferir sem internet.
+const novoCodigo = () => 1000 + Math.floor(Math.random()*9000);
 function aleatorio(a) {
   return () => {
     a = a + 0x6D2B79F5 | 0;
@@ -26,8 +28,8 @@ function aleatorio(a) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function cartela(rodada, pessoa) {
-  const f = aleatorio(2026000 + rodada*100 + pessoa + 1), c = [];
+function cartela(rodada, pessoa, codigo) {
+  const f = aleatorio(codigo*1000 + rodada*100 + pessoa + 1), c = [];
   for (let col = 0; col < 5; col++) {
     const urna = [...Array(15)].map((_, i) => col*15 + i + 1), n = [];
     while (n.length < 5) n.push(urna.splice(Math.floor(f()*urna.length), 1)[0]);
@@ -36,8 +38,8 @@ function cartela(rodada, pessoa) {
   c[12] = 0; // centro livre
   return c;
 }
-function ganhou(rodada, pessoa, numeros) {
-  const c = cartela(rodada, pessoa);
+function ganhou(rodada, pessoa, codigo, numeros) {
+  const c = cartela(rodada, pessoa, codigo);
   return RODADAS[rodada].vence.some(p => p.every(i => !c[i] || numeros.includes(c[i])));
 }
 const letra = n => "BINGO"[Math.floor((n - 1)/15)];

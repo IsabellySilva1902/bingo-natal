@@ -19,6 +19,7 @@ main{max-width:460px;margin:auto;padding:12px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .top h2{font-size:24px;overflow-wrap:anywhere}
 .top button{font-size:14px;flex:none}
+#code{font-size:15px;color:var(--gold);font-weight:700}
 
 /* início */
 #home{padding-top:26px}
@@ -66,7 +67,9 @@ main{max-width:460px;margin:auto;padding:12px}
 .board b,.board span{padding:7px 0;border-radius:5px}
 .board span{background:var(--pine2);color:#cfe0d7}.board span.m{background:var(--paper);color:var(--red);font-weight:800}
 .check{margin-top:18px}.check h2{font-size:20px;margin-bottom:8px}
-.check select{width:100%;background:var(--paper);color:var(--ink)}
+.check .who{display:grid;grid-template-columns:1fr 130px;gap:8px}
+.check input{font:inherit;min-width:0;border:0;border-radius:10px;padding:10px 12px;min-height:44px}
+.check select,.check input{width:100%;background:var(--paper);color:var(--ink)}
 #verdict{margin:10px 0;font-size:18px;font-weight:700}
 #verdict.ok{background:var(--gold);color:var(--ink);padding:12px;border-radius:10px}
 #checkCard{max-width:300px}#checkCard .cell{font-size:20px}
@@ -77,13 +80,13 @@ main{max-width:460px;margin:auto;padding:12px}
 
 <section id="home"><main>
   <h1>Bingo<br>de Natal</h1>
-  <p>Toque no seu nome para abrir a sua cartela.</p>
+  <p>Toque no seu nome para sortear a sua cartela.</p>
   <div id="names"></div>
-  <button id="openDraw">Abrir o sorteador (só no tablet)</button>
+  <button id="openDraw">Abrir o sorteador</button>
 </main></section>
 
 <section id="play" hidden><main>
-  <div class="top"><h2 id="who"></h2><button data-home>Trocar nome</button></div>
+  <div class="top"><div><h2 id="who"></h2><span id="code"></span></div><button id="leave">Trocar cartela</button></div>
   <div class="rounds"></div>
   <div class="prize"></div>
   <div class="sheet"><div class="grid" id="card"></div></div>
@@ -106,7 +109,7 @@ main{max-width:460px;margin:auto;padding:12px}
       <div class="board" id="board"></div>
       <div class="check">
         <h2>Alguém gritou bingo?</h2>
-        <select id="check" aria-label="Quem gritou bingo"></select>
+        <div class="who"><select id="check" aria-label="Quem gritou bingo"></select><input id="ccode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código" aria-label="Código da cartela"></div>
         <div id="verdict" role="status"></div>
         <div class="sheet" id="checkCard" hidden><div class="grid"></div></div>
       </div>
@@ -114,10 +117,10 @@ main{max-width:460px;margin:auto;padding:12px}
   </div>
 </main></section>
 
-<script src="jogo.js"></script>
+<script src="jogo.js?v=2"></script>
 <script>
-const $=id=>document.getElementById(id), KEY="bingoNatal2026";
-let S={view:"home",r:0,pl:-1,marks:{},drawn:[[],[],[],[]]};
+const $=id=>document.getElementById(id), KEY="bingoNatal2026v2";
+let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const STAR='<svg viewBox="0 0 24 24" role="img" aria-label="Livre"><path d="M12 1l3 7.4 8 .6-6.100 5.200 1.900 7.800L12 17.800 5.200 22l1.900-7.800L1 9l8-.6z"/></svg>';
@@ -133,8 +136,8 @@ function render(){
   if(S.view==="draw")renderDraw();
 }
 function renderCard(){
-  $("who").textContent=NOMES[S.pl];
-  const key=S.r+"-"+S.pl, m=S.marks[key]||[], c=cartela(S.r,S.pl), g=$("card");
+  $("who").textContent=NOMES[S.pl];$("code").textContent="Código "+S.code;
+  const key=S.r, m=S.marks[key]||[], c=cartela(S.r,S.pl,S.code), g=$("card");
   g.innerHTML=HEAD;
   c.forEach(v=>{
     const b=document.createElement(v?"button":"div");
@@ -143,22 +146,20 @@ function renderCard(){
       b.onclick=()=>{S.marks[key]=m.includes(v)?m.filter(x=>x!==v):[...m,v];update()}}
     else b.innerHTML=STAR;
     g.appendChild(b)});
-  $("win").hidden=!ganhou(S.r,S.pl,m);
+  $("win").hidden=!ganhou(S.r,S.pl,S.code,m);
 }
 function renderDraw(){
   const d=S.drawn[S.r], n=d[d.length-1];
   $("ball").innerHTML=n?"<small>"+letra(n)+"</small><strong>"+n+"</strong>":'<small>Rodada '+(S.r+1)+"</small>";
   $("last").textContent=d.length?d.length+(d.length===1?" sorteado":" sorteados")+(d.length>1?". Anteriores: "+d.slice(-5,-1).reverse().join(", "):""):"Nenhum número sorteado ainda";
   $("board").innerHTML=[0,1,2,3,4].map(l=>"<b>"+"BINGO"[l]+"</b>"+[...Array(15)].map((_,i)=>{const x=l*15+i+1;return'<span class="'+(d.includes(x)?"m":"")+'">'+x+"</span>"}).join("")).join("");
-  const v=$("check").value, out=$("verdict"), box=$("checkCard");
-  out.className="";out.textContent="";box.hidden=v==="";
-  if(v==="")return;
-  const ok=ganhou(S.r,+v,d);
+  const v=$("check").value, cod=+$("ccode").value, pronto=v!==""&&cod>=1000, out=$("verdict"), box=$("checkCard");
+  out.className="";out.textContent="";box.hidden=!pronto;
+  if(!pronto){if(v!=="")out.textContent="Digite o código que aparece na cartela de "+NOMES[v]+".";return}
+  const ok=ganhou(S.r,+v,cod,d);
   out.className=ok?"ok":"";
   out.textContent=ok?"Bingo confirmado: "+NOMES[v]+" completou!":NOMES[v]+" ainda não completou.";
-  const outros=ok?NOMES.filter((_,p)=>p!==+v&&ganhou(S.r,p,d)):[];
-  if(outros.length)out.textContent+=" Também completou: "+outros.join(", ")+".";
-  box.firstElementChild.innerHTML=HEAD+cartela(S.r,+v).map(x=>'<div class="cell'+(x?(d.includes(x)?" m":""):" free")+'">'+(x||STAR)+"</div>").join("");
+  box.firstElementChild.innerHTML=HEAD+cartela(S.r,+v,cod).map(x=>'<div class="cell'+(x?(d.includes(x)?" m":""):" free")+'">'+(x||STAR)+"</div>").join("");
 }
 function speak(){
   const n=S.drawn[S.r].at(-1); if(!n||!window.speechSynthesis)return;
@@ -170,24 +171,26 @@ function twice(id,fn){const b=$(id),t=b.textContent;let timer=0;
   b.onclick=()=>{if(timer){clearTimeout(timer);timer=0;b.textContent=t;fn();update()}
     else{b.textContent="Toque de novo";timer=setTimeout(()=>{timer=0;b.textContent=t},3000)}}}
 
-document.querySelectorAll(".rounds").forEach(el=>RODADAS.forEach((_,i)=>{const b=document.createElement("button");b.textContent="Rodada "+(i+1);b.onclick=()=>{S.r=i;$("check").value="";update()};el.appendChild(b)}));
+document.querySelectorAll(".rounds").forEach(el=>RODADAS.forEach((_,i)=>{const b=document.createElement("button");b.textContent="Rodada "+(i+1);b.onclick=()=>{S.r=i;$("check").value=$("ccode").value="";update()};el.appendChild(b)}));
 $("check").add(new Option("Escolha quem gritou",""));
 NOMES.forEach((n,i)=>{
-  const b=document.createElement("button");b.textContent=n;b.onclick=()=>{S.pl=i;S.view="play";update();scrollTo(0,0)};$("names").appendChild(b);
+  const b=document.createElement("button");b.textContent=n;b.onclick=()=>{S.pl=i;S.code=novoCodigo();S.marks={};S.view="play";update();scrollTo(0,0)};$("names").appendChild(b);
   $("check").add(new Option(n,i))});
-$("check").onchange=renderDraw;
+$("check").onchange=()=>{$("ccode").value=S.codes[$("check").value]||"";renderDraw()};
+$("ccode").oninput=()=>{const v=$("check").value,c=$("ccode").value.replace(/\D/g,"");$("ccode").value=c;if(v!==""&&c.length===4){S.codes[v]=c;save()}renderDraw()};
 document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>{S.view="home";update()});
 $("openDraw").onclick=()=>{S.view="draw";update();scrollTo(0,0)};
 $("go").onclick=()=>{
   const n=sortear(S.drawn[S.r]); if(!n)return;
-  S.drawn[S.r].push(n);$("check").value="";update();speak();
+  S.drawn[S.r].push(n);$("check").value=$("ccode").value="";update();speak();
   const b=$("ball");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
   $("go").disabled=true;setTimeout(()=>$("go").disabled=false,1200);
 };
 $("repeat").onclick=speak;
 twice("undo",()=>S.drawn[S.r].pop());
-twice("reset",()=>{S.drawn[S.r]=[];$("check").value=""});
-twice("clear",()=>delete S.marks[S.r+"-"+S.pl]);
+twice("reset",()=>{S.drawn[S.r]=[];$("check").value=$("ccode").value=""});
+twice("clear",()=>delete S.marks[S.r]);
+twice("leave",()=>{S.view="home"});
 
 // Mantém a tela acesa durante o jogo, quando o aparelho permite
 const awake=()=>{if(navigator.wakeLock&&document.visibilityState==="visible")navigator.wakeLock.request("screen").catch(()=>{})};
