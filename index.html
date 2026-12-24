@@ -50,6 +50,7 @@ main{max-width:460px;margin:auto;padding:12px}
 .win{position:sticky;bottom:10px;box-shadow:0 0 0 4px var(--pine);background:var(--gold);color:var(--ink);border-radius:12px;padding:12px;margin-top:10px;text-align:center;font:700 22px Georgia,serif}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:14px}
 .foot button{font-size:14px}
+#prevCard{width:100%;margin-top:10px;font-size:14px}
 
 /* sorteador */
 #draw main{max-width:1100px}
@@ -164,6 +165,7 @@ main{max-width:460px;margin:auto;padding:12px}
   <div class="sheet"><div class="grid" id="card"></div></div>
   <div class="win" id="win" role="status" hidden>Completou! Grite BINGO!</div>
   <div class="foot"><button id="how">Como jogar</button><button id="leave">Trocar nome</button><button id="clear">Limpar</button></div>
+  <button id="prevCard" hidden></button>
 </main></section>
 
 <section id="draw" hidden><main>
@@ -216,7 +218,7 @@ main{max-width:460px;margin:auto;padding:12px}
 <script src="jogo.js?v=11"></script>
 <script>
 const $=id=>document.getElementById(id), KEY="bingoNatal2026v3";
-let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]],cand:[[],[],[],[]],win:[null,null,null,null],tie:[null,null,null,null],reg:{},regOk:[]};
+let S={view:"home",r:0,pl:-1,code:0,codes:{},marks:{},drawn:[[],[],[],[]],cand:[[],[],[],[]],win:[null,null,null,null],tie:[null,null,null,null],reg:{},regOk:[],hist:[]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const STAR='<svg viewBox="0 0 24 24" role="img" aria-label="Livre"><path d="M12 1l3 7.4 8 .6-6.100 5.200 1.900 7.800L12 17.800 5.200 22l1.900-7.800L1 9l8-.6z"/></svg>';
@@ -243,6 +245,20 @@ function renderCard(){
     else b.innerHTML=STAR;
     g.appendChild(b)});
   $("win").hidden=!ganhou(S.r,S.pl,S.code,m);
+  const a=anterior(),b=$("prevCard");b.hidden=!a;
+  if(a&&!b.dataset.espera)b.textContent="Voltar à cartela anterior (código "+a.code+")";
+}
+// Cartelas trocadas ficam guardadas com as marcações; voltar também guarda a atual, então nenhuma se perde
+const anterior=()=>S.hist.filter(h=>h.pl===S.pl).at(-1);
+const guardada=()=>({pl:S.pl,code:S.code,marks:S.marks});
+function cartelaNova(p){
+  if(S.pl>=0&&S.code)S.hist=[...S.hist,guardada()].slice(-30);
+  let c;do c=novoCodigo();while(c===S.code);
+  S.pl=p;S.code=c;S.marks={};
+}
+function voltarCartela(){
+  const a=anterior();if(!a)return;
+  S.hist=[guardada(),...S.hist.filter(h=>h!==a)];S.code=a.code;S.marks=a.marks;
 }
 function renderDraw(){
   const d=S.drawn[S.r], n=d[d.length-1];
@@ -263,7 +279,7 @@ function renderDraw(){
   if(ok&&S.win[S.r]===null&&!S.cand[S.r].includes(+v)){S.cand[S.r].push(+v);S.codes[v]=String(cod);save()}
   renderAward();
   out.className=ok?"ok":"";
-  out.textContent=outroCodigo(+v,cod)?"Código diferente do anotado ("+S.reg[v]+"). Essa cartela não vale.":ok?"Bingo confirmado: "+NOMES[v]+" completou!":NOMES[v]+" ainda não completou.";
+  out.textContent=outroCodigo(+v,cod)?"Código diferente do anotado ("+S.reg[v]+"). Essa cartela não vale. No telefone, volte à cartela anterior.":ok?"Bingo confirmado: "+NOMES[v]+" completou!":NOMES[v]+" ainda não completou. Confira se o telefone está na rodada "+(S.r+1)+".";
   box.firstElementChild.innerHTML=HEAD+cartela(S.r,+v,cod).map(x=>'<div class="cell'+(x?(d.includes(x)?" m":""):" free")+'">'+(x||STAR)+"</div>").join("");
 }
 const descansa=p=>!!RODADAS[S.r].descansa&&S.win.slice(0,S.r).includes(p);
@@ -308,7 +324,7 @@ function telaEmpate(){
     back.textContent="Cancelar";back.onclick=fecharEmpate;
     main.disabled=E.quem.length<2;main.textContent=main.disabled?"Marque pelo menos 2 nomes":"Conferir as cartelas";main.onclick=()=>{E.passo=2;telaEmpate()};
   }else if(E.passo===2){
-    t.innerHTML='<h2>Código de cada cartela</h2><p>Digite o código que aparece no telefone.</p><div class="codes"></div>';
+    t.innerHTML='<h2>Código de cada cartela</h2><p>Digite o código que aparece no telefone. Ele precisa estar na rodada '+(S.r+1)+'.</p><div class="codes"></div>';
     E.quem.forEach(p=>{const l=document.createElement("label");l.innerHTML="<b>"+NOMES[p]+'</b><input inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código"><span role="status"></span>';
       const i=l.children[1];i.value=E.cod[p]||"";i.oninput=()=>{i.value=i.value.replace(/\D/g,"");E.cod[p]=i.value;situacao()};t.lastChild.appendChild(l)});
     back.textContent="Voltar";back.onclick=()=>{E.passo=1;telaEmpate()};
@@ -388,7 +404,7 @@ const GUIA=[
   ()=>'<h2>Ouviu? Marque!</h2><div class="ball"><small>B</small><strong>7</strong></div><div class="try">'+[3,7,9,12,15].map(n=>'<button class="cell'+(n===7?" hint":"")+'">'+n+'</button>').join("")+'</div><p id="tip">Treine: toque no 7.</p>',
   ()=>'<h2>O que completar</h2><div class="goals">'+RODADAS.map((r,i)=>'<div class="two">'+r.desenhos.map(mini).join("")+"</div><span>Rodada "+(i+1)+"<br><b>"+["1 linha","2 linhas","Um X","Cartela cheia"][i]+"</b></span>").join("")+"</div><p>Fique na mesma rodada do tablet.</p>",
   ()=>'<h2>Completou?</h2><div class="shout">BINGO!</div><p>Grite e diga o seu código:</p><div class="tag">Código '+S.code+"</div>",
-  ()=>'<h2>Não toque aqui durante o jogo</h2><div class="no">Gerar nova cartela<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 12L92 88M92 12L8 88" stroke="#c23a45" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></div><p>Você perde a cartela e tudo o que marcou.</p>'
+  ()=>'<h2>Não toque aqui durante o jogo</h2><div class="no">Gerar nova cartela<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 12L92 88M92 12L8 88" stroke="#c23a45" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></div><p>Trocou sem querer? Toque em “Voltar à cartela anterior”, embaixo da cartela.</p>'
 ];
 let pg=0;
 function showPage(n){
@@ -408,14 +424,14 @@ let tx=0,ty=0;
 $("guide").addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 $("guide").addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))showPage(pg+(dx<0?1:-1))},{passive:true});
 // Ações que apagam algo pedem um segundo toque
-function twice(id,fn){const b=$(id),t=b.textContent;let timer=0;
-  b.onclick=()=>{if(timer){clearTimeout(timer);timer=0;b.textContent=t;fn();update()}
-    else{b.textContent="Toque de novo";timer=setTimeout(()=>{timer=0;b.textContent=t},3000)}}}
+function twice(id,fn){const b=$(id);let timer=0,t="";const solta=()=>{timer=0;delete b.dataset.espera;b.textContent=t};
+  b.onclick=()=>{if(timer){clearTimeout(timer);solta();fn();update()}
+    else{t=b.textContent;b.dataset.espera=1;b.textContent="Toque de novo";timer=setTimeout(solta,3000)}}}
 
 document.querySelectorAll(".rounds").forEach(el=>RODADAS.forEach((_,i)=>{const b=document.createElement("button");b.textContent="Rodada "+(i+1);b.onclick=()=>{S.r=i;$("check").value=$("ccode").value="";update()};el.appendChild(b)}));
 $("check").add(new Option("Escolha quem gritou",""));
 NOMES.forEach((n,i)=>{
-  const b=document.createElement("button");b.textContent=n;b.onclick=()=>{S.pl=i;S.code=novoCodigo();S.marks={};S.view="play";update();scrollTo(0,0);if(!S.seen)openGuide()};$("names").appendChild(b);
+  const b=document.createElement("button");b.textContent=n;b.onclick=()=>{cartelaNova(i);S.view="play";update();scrollTo(0,0);if(!S.seen)openGuide()};$("names").appendChild(b);
   $("check").add(new Option(n,i))});
 $("check").onchange=()=>{const v=$("check").value;$("ccode").value=v===""?"":S.cand[S.r].includes(+v)?S.codes[v]:S.reg[v]||"";renderDraw()};
 $("ccode").oninput=()=>{const v=$("check").value,c=$("ccode").value.replace(/\D/g,"");$("ccode").value=c;if(v!==""&&c.length===4){S.codes[v]=c;save()}renderDraw()};
@@ -435,7 +451,8 @@ twice("reset",()=>{S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=nul
 twice("regUnlock",()=>{regLivre=true;telaReg()});
 twice("regClear",()=>{S.reg={};telaReg()});
 twice("clear",()=>delete S.marks[S.r]);
-twice("newCard",()=>{let c;do c=novoCodigo();while(c===S.code);S.code=c;S.marks={}});
+twice("newCard",()=>cartelaNova(S.pl));
+twice("prevCard",voltarCartela);
 twice("leave",()=>{S.view="home"});
 
 // Mantém a tela acesa durante o jogo, quando o aparelho permite
