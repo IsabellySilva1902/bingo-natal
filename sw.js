@@ -1,5 +1,5 @@
 // Usa a internet quando há; sem ela, abre a última versão salva no aparelho.
-const CACHE = "bingo-natal-v8", FILES = ["./", "index.html", "jogo.js?v=8"];
+const CACHE = "bingo-natal-v9", FILES = ["./", "index.html", "jogo.js?v=9"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("bingo-natal") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
