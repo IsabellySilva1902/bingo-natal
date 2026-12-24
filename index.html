@@ -158,12 +158,12 @@ main{max-width:460px;margin:auto;padding:12px}
 </div></section>
 
 <section id="play" hidden><main>
-  <div class="top"><div><h2 id="who"></h2><span id="code"></span></div><button id="leave">Trocar cartela</button></div>
+  <div class="top"><div><h2 id="who"></h2><span id="code"></span></div><button id="newCard">Gerar nova cartela</button></div>
   <div class="rounds"></div>
   <div class="prize"></div>
   <div class="sheet"><div class="grid" id="card"></div></div>
   <div class="win" id="win" role="status" hidden>Completou! Grite BINGO!</div>
-  <div class="foot"><button id="how">Como jogar</button><button id="clear">Limpar</button></div>
+  <div class="foot"><button id="how">Como jogar</button><button id="leave">Trocar nome</button><button id="clear">Limpar</button></div>
 </main></section>
 
 <section id="draw" hidden><main>
@@ -388,7 +388,7 @@ const GUIA=[
   ()=>'<h2>Ouviu? Marque!</h2><div class="ball"><small>B</small><strong>7</strong></div><div class="try">'+[3,7,9,12,15].map(n=>'<button class="cell'+(n===7?" hint":"")+'">'+n+'</button>').join("")+'</div><p id="tip">Treine: toque no 7.</p>',
   ()=>'<h2>O que completar</h2><div class="goals">'+RODADAS.map((r,i)=>'<div class="two">'+r.desenhos.map(mini).join("")+"</div><span>Rodada "+(i+1)+"<br><b>"+["1 linha","2 linhas","Um X","Cartela cheia"][i]+"</b></span>").join("")+"</div><p>Fique na mesma rodada do tablet.</p>",
   ()=>'<h2>Completou?</h2><div class="shout">BINGO!</div><p>Grite e diga o seu código:</p><div class="tag">Código '+S.code+"</div>",
-  ()=>'<h2>Não toque aqui durante o jogo</h2><div class="no">Trocar cartela<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 12L92 88M92 12L8 88" stroke="#c23a45" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></div><p>Você perde a cartela e tudo o que marcou.</p>'
+  ()=>'<h2>Não toque aqui durante o jogo</h2><div class="no">Gerar nova cartela<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 12L92 88M92 12L8 88" stroke="#c23a45" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></div><p>Você perde a cartela e tudo o que marcou.</p>'
 ];
 let pg=0;
 function showPage(n){
@@ -435,6 +435,7 @@ twice("reset",()=>{S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=nul
 twice("regUnlock",()=>{regLivre=true;telaReg()});
 twice("regClear",()=>{S.reg={};telaReg()});
 twice("clear",()=>delete S.marks[S.r]);
+twice("newCard",()=>{let c;do c=novoCodigo();while(c===S.code);S.code=c;S.marks={}});
 twice("leave",()=>{S.view="home"});
 
 // Mantém a tela acesa durante o jogo, quando o aparelho permite
