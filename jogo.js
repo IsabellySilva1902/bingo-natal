@@ -10,10 +10,13 @@ for (let i = 0; i < 5; i++) {
 const X = [0,4,6,8,12,16,18,20,24], CHEIA = [...Array(25).keys()];
 const DEITADA = [10,11,12,13,14], EM_PE = [2,7,12,17,22];
 
+const DUAS = LINHAS.flatMap((a, i) => LINHAS.slice(i + 1).map(b => [...a, ...b]));
+const DUAS_DEITADAS = [5,6,7,8,9,15,16,17,18,19], DUAS_EM_PE = [1,6,11,16,21,3,8,13,18,23], UMA_DE_CADA = [...DEITADA, ...EM_PE];
+
 // descansa: true = quem já ganhou um brinde antes não joga esta rodada
 const RODADAS = [
   { brinde: "Kit hidratante e sabonete Natura", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS },
-  { brinde: "Cesta Cacau Show", regra: "uma linha completa, horizontal ou vertical", desenhos: [DEITADA, EM_PE], vence: LINHAS, descansa: true },
+  { brinde: "Cesta Cacau Show", regra: "duas linhas completas: deitadas, em pé ou uma de cada", desenhos: [DUAS_DEITADAS, DUAS_EM_PE, UMA_DE_CADA], vence: DUAS, descansa: true },
   { brinde: "Vale 1 Delícia da Videira", regra: "um X (as duas diagonais)", desenhos: [X], vence: [X], descansa: true },
   { brinde: "Cesta grande da Cacau Show", regra: "cartela cheia", desenhos: [CHEIA], vence: [CHEIA] }
 ];
@@ -44,6 +47,8 @@ function ganhou(rodada, pessoa, codigo, numeros) {
   return RODADAS[rodada].vence.some(p => p.every(i => !c[i] || numeros.includes(c[i])));
 }
 const letra = n => "BINGO"[Math.floor((n - 1)/15)];
+// Letras escritas como se fala: "O" sozinho seria lido como artigo, com som de "u"
+const falar = n => ({ B: "bê", I: "i", N: "ene", G: "gê", O: "ó" })[letra(n)] + ", " + n;
 function sortear(jaSairam) {
   const resta = [...Array(75)].map((_, i) => i + 1).filter(n => !jaSairam.includes(n));
   return resta[Math.floor(Math.random()*resta.length)];
