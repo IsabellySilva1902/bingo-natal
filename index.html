@@ -88,13 +88,26 @@ main{max-width:460px;margin:auto;padding:12px}
 .rounds small{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pats{display:flex;gap:8px;flex:none}
 #award{margin:10px 0}#award .wide{width:100%;margin-top:8px}#award button:disabled{opacity:.45}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px;margin-bottom:10px}.chips button{padding:8px 4px}.chips .on{background:var(--paper);color:var(--red);border-color:var(--paper);font-weight:700}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;width:100%}.chips button{min-height:60px;font-size:19px}.chips .on{background:var(--paper);color:var(--red);border-color:var(--paper);font-weight:700}
+#tie button:disabled{opacity:.45}
+#tieBody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;padding:24px 0}
+#tieBody::before,#tieBody::after{content:"";margin:auto}
+#tieBody h2{font-size:36px;line-height:1.1;color:var(--gold)}#tieBody p{margin:0;font-size:19px}
+#tieBack[hidden]+#tieNext{grid-column:1/-1}
+.codes{display:grid;gap:10px;width:100%;max-width:620px}
+.codes label{display:grid;grid-template-columns:1fr 120px 1fr;gap:14px;align-items:center;text-align:left;font-size:21px}
+.codes input{font:inherit;min-width:0;width:100%;border:0;border-radius:10px;padding:12px;min-height:54px;text-align:center}
+.codes span{font-size:18px;font-weight:700}.codes .sim{color:var(--gold)}.codes .nao{color:#f2b3b0}
+.duel{display:flex;flex-wrap:wrap;justify-content:center;gap:26px;font-size:22px}
+.duel .ball{width:170px;border-width:9px;margin:0 auto 10px}.duel .ball strong{font-size:72px}
+.duel .low{opacity:.45}.duel .venceu .ball{border-color:var(--gold)}.duel .venceu b{color:var(--gold)}
+@media(max-width:520px){.codes label{grid-template-columns:1fr 100px}.codes span:not(:empty){grid-column:1/-1}.duel .ball{width:120px}.duel .ball strong{font-size:50px}}
 #award p{margin:0 0 8px;font-size:17px}#award ol{margin:0 0 10px;padding-left:24px;font-size:18px}#award ol b{color:var(--gold)}
 #award .main{width:100%;background:var(--gold);border:0;color:var(--ink);font-weight:700;font-size:18px;min-height:54px}
 @media(prefers-reduced-motion:reduce){.lights::after{animation:none}}
 /* guia */
-#guide{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--pine);color:var(--paper)}
-#guide .in{max-width:460px;height:100%;margin:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#guide,#tie{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--pine);color:var(--paper)}
+#guide .in,#tie .in{max-width:460px;height:100%;margin:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 #skip{align-self:flex-end;font-size:14px}
 #slide{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:22px}
 #slide h2{font-size:31px;line-height:1.1;color:var(--gold)}
@@ -112,7 +125,7 @@ main{max-width:460px;margin:auto;padding:12px}
 .no{position:relative;border:1px solid #ffffff55;border-radius:12px;padding:18px 30px;font-size:21px}
 .no svg{position:absolute;inset:-26px 0;width:100%;height:calc(100% + 52px)}
 .dots{display:flex;justify-content:center;gap:8px;margin:14px 0}.dots i{width:9px;height:9px;border-radius:50%;background:#ffffff40}.dots i.on{background:var(--gold)}
-.nav{display:grid;grid-template-columns:1fr 2fr;gap:8px}#next{background:var(--gold);border:0;color:var(--ink);font-weight:700;font-size:19px;min-height:56px}
+.nav{display:grid;grid-template-columns:1fr 2fr;gap:8px}#next,#tieNext{background:var(--gold);border:0;color:var(--ink);font-weight:700;font-size:19px;min-height:56px}
 @media(prefers-reduced-motion:reduce){.try .hint{animation:none}}
 </style>
 </head>
@@ -162,6 +175,11 @@ main{max-width:460px;margin:auto;padding:12px}
     </div>
   </div>
 </main></section>
+
+<dialog id="tie" aria-label="Empate"><div class="in">
+  <div id="tieBody"></div>
+  <div class="nav"><button id="tieBack"></button><button id="tieNext"></button></div>
+</div></dialog>
 
 <dialog id="guide" aria-label="Como jogar"><div class="in">
   <button id="skip">Pular</button>
@@ -221,11 +239,6 @@ function renderDraw(){
 }
 const descansa=p=>!!RODADAS[S.r].descansa&&S.win.slice(0,S.r).includes(p);
 let esperando=false;
-let empate=null; // {r: rodada, quem: [pessoas marcadas]} enquanto a escolha do empate está aberta
-function desempatar(quem){
-  const n=[];quem.forEach(()=>n.push(sortear(n)));
-  S.tie[S.r]=quem.map((p,i)=>({p,n:n[i]})).sort((x,y)=>y.n-x.n);S.win[S.r]=S.tie[S.r][0].p;empate=null;update();
-}
 // Um ganhador recebe o brinde; se mais de um completou, a maior bola desempata
 function renderAward(){
   const a=$("award"),c=S.cand[S.r],w=S.win[S.r],t=S.tie[S.r],bt=(txt,cls,fn)=>{const b=document.createElement("button");b.textContent=txt;b.className=cls;b.onclick=fn;a.appendChild(b)};
@@ -233,31 +246,68 @@ function renderAward(){
   if(w!==null){
     a.innerHTML=(t?"<p>Desempate pela maior bola:</p><ol>"+t.map((x,i)=>"<li>"+(i?"":"<b>")+NOMES[x.p]+": "+x.n+(i?"":"</b>")+"</li>").join("")+"</ol>":"")+"<p><b>"+NOMES[w]+"</b> ficou com: "+RODADAS[S.r].brinde+".</p>";
     bt("Corrigir ganhador","",e=>{if(e.target.dataset.ok){S.win[S.r]=null;S.tie[S.r]=null;S.cand[S.r]=[];$("check").value=$("ccode").value="";update()}else{e.target.dataset.ok=1;e.target.textContent="Toque de novo para corrigir"}});
-  }else if(empate&&empate.r===S.r){
-    a.innerHTML="<p><b>Quem empatou?</b> Toque nos nomes.</p>";
-    const g=document.createElement("div");g.className="chips";a.appendChild(g);
-    NOMES.forEach((nome,p)=>{const b=document.createElement("button"),on=empate.quem.includes(p);b.textContent=nome;b.className=on?"on":"";b.setAttribute("aria-pressed",on);b.disabled=descansa(p);
-      b.onclick=()=>{empate.quem=on?empate.quem.filter(x=>x!==p):[...empate.quem,p];renderAward()};g.appendChild(b)});
-    bt(empate.quem.length<2?"Marque pelo menos 2 nomes":"Sortear o desempate","main",()=>desempatar(empate.quem));
-    a.lastChild.disabled=empate.quem.length<2;
-    bt("Cancelar","wide",()=>{empate=null;renderAward()});
-    return;
   }else if(c.length===1){
     a.innerHTML="<p>Se mais alguém gritou, confira essa pessoa também antes de entregar.</p>";
     bt("Entregar o brinde a "+NOMES[c[0]],"main",()=>{S.win[S.r]=c[0];update()});
   }else if(c.length>1){
     a.innerHTML="<p>Empate entre "+c.map(p=>NOMES[p]).join(", ")+".</p>";
-    bt("Sortear o desempate","main",()=>desempatar(c));
+    bt("Ir para o desempate","main",()=>abrirEmpate(true));
   }
-  if(w===null)bt("Deu empate?","wide",()=>{empate={r:S.r,quem:[...c]};renderAward()});
+  if(w===null)bt("Deu empate?","wide",()=>abrirEmpate(false));
+}
+// Tela de empate: 1) nomes, 2) códigos, 3) uma bola para cada um
+let E={passo:1,quem:[],cod:{},bolas:[]};
+const confirmados=()=>E.quem.filter(p=>+E.cod[p]>=1000&&ganhou(S.r,p,+E.cod[p],S.drawn[S.r]));
+function abrirEmpate(direto){
+  const c=S.cand[S.r];
+  E={passo:direto?3:1,quem:[...c],cod:Object.fromEntries(c.map(p=>[p,S.codes[p]||""])),bolas:[]};
+  telaEmpate();const d=$("tie");if(d.showModal)d.showModal();else d.setAttribute("open","");
+}
+function fecharEmpate(){const d=$("tie");if(d.close)d.close();else d.removeAttribute("open");$("check").value=$("ccode").value="";update()}
+function telaEmpate(){
+  const t=$("tieBody"),main=$("tieNext"),back=$("tieBack");
+  main.disabled=false;main.hidden=back.hidden=false;t.innerHTML="";
+  if(E.passo===1){
+    t.innerHTML='<h2>Quem empatou?</h2><p>Toque nos nomes de quem gritou.</p><div class="chips"></div>';
+    NOMES.forEach((nome,p)=>{const b=document.createElement("button"),on=E.quem.includes(p);b.textContent=nome;b.className=on?"on":"";b.setAttribute("aria-pressed",on);b.disabled=descansa(p);
+      b.onclick=()=>{E.quem=on?E.quem.filter(x=>x!==p):[...E.quem,p];telaEmpate()};t.lastChild.appendChild(b)});
+    back.textContent="Cancelar";back.onclick=fecharEmpate;
+    main.disabled=E.quem.length<2;main.textContent=main.disabled?"Marque pelo menos 2 nomes":"Conferir as cartelas";main.onclick=()=>{E.passo=2;telaEmpate()};
+  }else if(E.passo===2){
+    t.innerHTML='<h2>Código de cada cartela</h2><p>Digite o código que aparece no telefone.</p><div class="codes"></div>';
+    E.quem.forEach(p=>{const l=document.createElement("label");l.innerHTML="<b>"+NOMES[p]+'</b><input inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código"><span role="status"></span>';
+      const i=l.children[1];i.value=E.cod[p]||"";i.oninput=()=>{i.value=i.value.replace(/\D/g,"");E.cod[p]=i.value;situacao()};t.lastChild.appendChild(l)});
+    back.textContent="Voltar";back.onclick=()=>{E.passo=1;telaEmpate()};
+    const situacao=()=>{
+      const ok=confirmados(),falta=E.quem.some(p=>!(+E.cod[p]>=1000));
+      E.quem.forEach((p,k)=>{const e=t.lastChild.children[k].lastChild,cheio=+E.cod[p]>=1000;e.textContent=!cheio?"":ok.includes(p)?"Completou!":"Não completou";e.className=ok.includes(p)?"sim":"nao"});
+      main.disabled=falta||!ok.length;
+      main.textContent=falta?"Digite todos os códigos":!ok.length?"Ninguém completou":ok.length===1?"Só "+NOMES[ok[0]]+" completou: entregar o brinde":"Ir para o sorteio";
+      main.onclick=()=>{ok.forEach(p=>S.codes[p]=E.cod[p]);if(ok.length===1){S.cand[S.r]=ok;S.win[S.r]=ok[0];S.tie[S.r]=null;fecharEmpate()}else{E.quem=ok;E.passo=3;telaEmpate()}};
+    };situacao();
+  }else{
+    const n=E.bolas.length,fim=n===E.quem.length,maior=Math.max(...E.bolas);
+    t.innerHTML="<h2>"+(fim?NOMES[E.quem[E.bolas.indexOf(maior)]]+" ganhou!":"A maior bola ganha")+"</h2><p>"+(fim?RODADAS[S.r].brinde:"Uma bola para cada pessoa.")+'</p><div class="duel">'+E.quem.map((p,k)=>'<div class="'+(fim?E.bolas[k]===maior?"venceu":"low":"")+'"><div class="ball'+(k===n-1?" pop":"")+'"><strong>'+(E.bolas[k]||"?")+"</strong></div><b>"+NOMES[p]+"</b></div>").join("")+"</div>";
+    // Depois da primeira bola não dá para voltar e sortear de novo
+    back.hidden=n>0;back.textContent="Cancelar";back.onclick=fecharEmpate;
+    main.textContent=fim?"Voltar ao sorteador":"Sortear para "+NOMES[E.quem[n]];
+    main.onclick=fim?fecharEmpate:()=>{
+      const b=sortear(E.bolas);E.bolas.push(b);
+      if(E.bolas.length===E.quem.length){S.cand[S.r]=[...E.quem];S.tie[S.r]=E.quem.map((p,k)=>({p,n:E.bolas[k]})).sort((x,y)=>y.n-x.n);S.win[S.r]=S.tie[S.r][0].p;save()}
+      telaEmpate();dizer([[String(b),VOZ_NUMERO]]);
+      if(E.bolas.length<E.quem.length){main.disabled=true;setTimeout(()=>main.disabled=false,1200)}
+    };
+  }
 }
 let falas=[];
-function speak(){
-  const n=S.drawn[S.r].at(-1); if(!n||!window.speechSynthesis)return;
+function dizer(partes){
+  if(!window.speechSynthesis)return;
   if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
-  falas=[[falar(n),VOZ_LETRA],[String(n),VOZ_NUMERO]].map(([texto,vel])=>{const u=new SpeechSynthesisUtterance(texto);u.lang="pt-BR";u.rate=vel;return u});
+  falas=partes.map(([texto,vel])=>{const u=new SpeechSynthesisUtterance(texto);u.lang="pt-BR";u.rate=vel;return u});
   falas.forEach(u=>speechSynthesis.speak(u));
 }
+function speak(){const n=S.drawn[S.r].at(-1);if(n)dizer([[falar(n),VOZ_LETRA],[String(n),VOZ_NUMERO]])}
+$("tie").addEventListener("cancel",e=>{e.preventDefault();if(!$("tieBack").hidden)$("tieBack").click()});
 // Guia: 4 páginas, com botões ou deslizando o dedo
 const mini=p=>'<div class="pat">'+[...Array(25)].map((_,i)=>'<i class="'+(p.includes(i)?"p":"")+'"></i>').join("")+"</div>";
 const GUIA=[
@@ -300,13 +350,13 @@ $("openDraw").onclick=()=>{S.view="draw";update();scrollTo(0,0)};
 $("go").onclick=()=>{
   if(S.win[S.r]!==null)return;
   const n=sortear(S.drawn[S.r]); if(!n)return;
-  empate=null;S.drawn[S.r].push(n);$("check").value=$("ccode").value="";update();speak();
+  S.drawn[S.r].push(n);$("check").value=$("ccode").value="";update();speak();
   const b=$("ball");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
   esperando=true;$("go").disabled=true;setTimeout(()=>{esperando=false;$("go").disabled=S.win[S.r]!==null},1200);
 };
 $("repeat").onclick=speak;
 twice("undo",()=>{S.drawn[S.r].pop();S.cand[S.r]=[]});
-twice("reset",()=>{empate=null;S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=null;$("check").value=$("ccode").value=""});
+twice("reset",()=>{S.drawn[S.r]=[];S.cand[S.r]=[];S.win[S.r]=null;S.tie[S.r]=null;$("check").value=$("ccode").value=""});
 twice("clear",()=>delete S.marks[S.r]);
 twice("leave",()=>{S.view="home"});
 
